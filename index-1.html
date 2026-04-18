@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#4ade80"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="FoodTrack"/>
+  <meta name="description" content="Dein persönlicher Kalorie- und Makro-Tracker"/>
+  <link rel="manifest" href="./manifest.json"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&display=swap" rel="stylesheet"/>
+  <title>FoodTrack</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #4ade80;
+      --yellow: #f5c518;
+      --orange: #f97316;
+      --red: #ff5454;
+      --bg: #111;
+      --card: #1a1a1a;
+      --card2: #222;
+      --border: #2a2a2a;
+      --text: #fff;
+      --muted: #666;
+      --dim: #444;
+    }
+    html { background: var(--bg); }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+    button { font-family: 'DM Sans', sans-serif; cursor: pointer; }
+    input { font-family: 'DM Sans', sans-serif; }
+    input:focus { outline: none; }
+    input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+
+    /* ── HEADER ── */
+    .header { padding: 52px 20px 12px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .logo { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+    .logo span { color: var(--green); }
+    .date-btn { background: var(--card2); border: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 12px; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; gap: 6px; padding: 0 16px 14px; }
+    .tab { flex: 1; padding: 10px 0; border-radius: 12px; border: none; font-size: 13px; font-weight: 700; transition: all .2s; }
+    .tab.active { background: var(--green); color: #111; }
+    .tab:not(.active) { background: var(--card); color: var(--muted); }
+
+    /* ── CARDS ── */
+    .card { background: var(--card); border-radius: 20px; padding: 20px; margin: 0 16px 14px; }
+
+    /* ── RING ── */
+    .ring-row { display: flex; align-items: center; gap: 16px; }
+    svg.ring { display: block; }
+    .macros { flex: 1; }
+    .macro-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .macro-label span:last-child { color: var(--text); }
+    .macro-track { background: var(--border); border-radius: 99px; height: 8px; overflow: hidden; margin-bottom: 10px; }
+    .macro-fill { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+    /* ── STATS ROW ── */
+    .stats-row { display: flex; gap: 8px; margin-top: 14px; }
+    .stat-box { flex: 1; background: var(--card2); border-radius: 12px; padding: 10px 12px; }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 15px; font-weight: 700; }
+
+    /* ── EMPTY ── */
+    .empty { text-align: center; padding: 36px 20px; }
+    .empty-icon { font-size: 44px; margin-bottom: 12px; }
+    .empty-title { color: var(--muted); font-size: 15px; }
+    .empty-sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+
+    /* ── MEAL SECTIONS ── */
+    .section { margin: 0 16px 14px; }
+    .meal-header { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; letter-spacing: .3px; }
+    .meal-cal { margin-left: auto; color: var(--green); }
+    .meal-list { background: var(--card); border-radius: 16px; padding: 4px 14px; }
+    .entry-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #1e1e1e; }
+    .entry-row:last-child { border-bottom: none; }
+    .entry-emoji { font-size: 26px; line-height: 1; }
+    .entry-info { flex: 1; }
+    .entry-name { font-size: 14px; font-weight: 600; }
+    .entry-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .entry-kcal { font-size: 14px; font-weight: 700; color: var(--green); text-align: right; }
+    .entry-macros { font-size: 10px; color: var(--dim); text-align: right; margin-top: 1px; }
+    .del-btn { background: none; border: none; color: var(--dim); font-size: 20px; padding: 0 0 0 6px; line-height: 1; }
+
+    /* ── BAR CHART ── */
+    .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .bar-kcal { font-size: 10px; color: var(--muted); min-height: 14px; }
+    .bar { width: 100%; border-radius: 8px; transition: height .4s; min-height: 4px; cursor: pointer; }
+    .bar-day { font-size: 11px; font-weight: 600; }
+
+    /* ── GOALS ── */
+    .goal-input { background: var(--card2); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; color: var(--text); font-size: 26px; font-weight: 800; width: 100%; color: var(--green); }
+    .goal-input:focus { border-color: var(--green); }
+    .quick-btns { display: flex; gap: 6px; margin-top: 8px; }
+    .quick-btn { flex: 1; padding: 10px 0; border-radius: 12px; border: none; font-size: 13px; font-weight: 700; background: var(--card2); color: var(--muted); transition: all .15s; }
+    .quick-btn.active { background: var(--green); color: #111; }
+    .macro-goal-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #1e1e1e; font-size: 14px; }
+    .macro-goal-row:last-child { border-bottom: none; }
+
+    /* ── FAB ── */
+    .fab { position: fixed; bottom: 90px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: var(--green); border: none; font-size: 32px; color: #111; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 28px #4ade8055; z-index: 50; transition: transform .15s; line-height: 1; }
+    .fab:active { transform: scale(.92); }
+
+    /* ── MODAL ── */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 100; display: flex; align-items: flex-end; }
+    .modal { background: #181818; border-radius: 24px 24px 0 0; width: 100%; padding: 24px 20px 44px; max-height: 82dvh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-title { font-size: 18px; font-weight: 800; }
+    .close-btn { background: none; border: none; color: var(--muted); font-size: 26px; line-height: 1; }
+    .search-input { background: var(--card2); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; color: var(--text); font-size: 15px; width: 100%; margin-bottom: 10px; }
+    .search-input:focus { border-color: var(--green); }
+    .food-list { max-height: 230px; overflow-y: auto; }
+    .food-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all .15s; background: var(--card2); }
+    .food-item.sel { background: #1e3a28; border-color: var(--green); }
+    .food-emoji { font-size: 26px; }
+    .food-name { font-size: 14px; font-weight: 600; }
+    .food-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .food-kcal { font-size: 14px; font-weight: 700; color: var(--green); text-align: right; }
+    .food-macros { font-size: 10px; color: var(--dim); text-align: right; }
+    .grams-input { background: var(--card2); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; color: var(--text); font-size: 26px; font-weight: 800; width: 100%; }
+    .grams-input:focus { border-color: var(--green); }
+    .preview-row { background: #111; border-radius: 14px; padding: 14px; margin-top: 14px; display: flex; justify-content: space-around; }
+    .preview-item { text-align: center; }
+    .preview-val { font-size: 16px; font-weight: 800; }
+    .preview-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .add-btn { width: 100%; margin-top: 16px; padding: 16px; border-radius: 14px; border: none; font-size: 16px; font-weight: 800; background: var(--green); color: #111; transition: background .3s; }
+    .add-btn.success { background: #22c55e; }
+    .meal-chips { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .meal-chip { flex: 1; min-width: 0; padding: 9px 4px; border-radius: 12px; border: none; font-size: 11px; font-weight: 700; background: var(--card2); color: var(--muted); transition: all .15s; white-space: nowrap; }
+    .meal-chip.active { background: var(--green); color: #111; }
+
+    /* ── NAVBAR ── */
+    .navbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #161616; border-top: 1px solid #1e1e1e; display: flex; z-index: 40; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
+    .nav-btn { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; transition: color .2s; }
+    .nav-btn.active { color: var(--green); }
+    .nav-btn:not(.active) { color: #444; }
+    .nav-icon { font-size: 22px; line-height: 1; }
+    .nav-label { font-size: 10px; font-weight: 700; }
+
+    /* ── INSTALL BANNER ── */
+    .install-banner { margin: 0 16px 12px; background: linear-gradient(135deg,#1a3328,#1a2a1a); border: 1px solid #2a4a35; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+    .install-icon { font-size: 28px; }
+    .install-text { flex: 1; font-size: 13px; color: #aaa; line-height: 1.4; }
+    .install-text strong { color: var(--green); display: block; font-size: 14px; margin-bottom: 2px; }
+    .install-dismiss { background: none; border: none; color: var(--dim); font-size: 20px; }
+
+    @media (prefers-color-scheme: light) {
+      /* keep dark — food apps look better dark */
+    }
+  </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const FOODS_DB = [
+  {name:"Apfel",cal:52,protein:0.3,carbs:14,fat:0.2,emoji:"🍎"},
+  {name:"Banane",cal:89,protein:1.1,carbs:23,fat:0.3,emoji:"🍌"},
+  {name:"Hühnerbrust",cal:165,protein:31,carbs:0,fat:3.6,emoji:"🍗"},
+  {name:"Lachs",cal:208,protein:20,carbs:0,fat:13,emoji:"🐟"},
+  {name:"Brauner Reis",cal:216,protein:5,carbs:45,fat:1.8,emoji:"🍚"},
+  {name:"Vollkornbrot",cal:247,protein:13,carbs:41,fat:3.4,emoji:"🍞"},
+  {name:"Ei",cal:78,protein:6,carbs:0.6,fat:5,emoji:"🥚"},
+  {name:"Avocado",cal:160,protein:2,carbs:9,fat:15,emoji:"🥑"},
+  {name:"Magerquark",cal:67,protein:12,carbs:4,fat:0.2,emoji:"🥛"},
+  {name:"Haferflocken",cal:389,protein:17,carbs:66,fat:7,emoji:"🌾"},
+  {name:"Brokkoli",cal:34,protein:2.8,carbs:7,fat:0.4,emoji:"🥦"},
+  {name:"Süßkartoffel",cal:86,protein:1.6,carbs:20,fat:0.1,emoji:"🍠"},
+  {name:"Thunfisch (Dose)",cal:116,protein:26,carbs:0,fat:1,emoji:"🐠"},
+  {name:"Griechischer Joghurt",cal:59,protein:10,carbs:3.6,fat:0.4,emoji:"🥣"},
+  {name:"Mandeln",cal:579,protein:21,carbs:22,fat:50,emoji:"🌰"},
+  {name:"Pasta (gekocht)",cal:158,protein:5.8,carbs:31,fat:0.9,emoji:"🍝"},
+  {name:"Karotte",cal:41,protein:0.9,carbs:10,fat:0.2,emoji:"🥕"},
+  {name:"Rinderhackfleisch",cal:254,protein:26,carbs:0,fat:17,emoji:"🥩"},
+  {name:"Tofu",cal:76,protein:8,carbs:1.9,fat:4.8,emoji:"🧊"},
+  {name:"Erdbeeren",cal:32,protein:0.7,carbs:7.7,fat:0.3,emoji:"🍓"},
+  {name:"Orange",cal:47,protein:0.9,carbs:12,fat:0.1,emoji:"🍊"},
+  {name:"Spinat",cal:23,protein:2.9,carbs:3.6,fat:0.4,emoji:"🥬"},
+  {name:"Kichererbsen",cal:164,protein:8.9,carbs:27,fat:2.6,emoji:"🫘"},
+  {name:"Linsen",cal:116,protein:9,carbs:20,fat:0.4,emoji:"🟤"},
+  {name:"Naturjoghurt",cal:61,protein:3.5,carbs:4.7,fat:3.3,emoji:"🍶"},
+];
+
+const MEALS = ["Frühstück","Mittagessen","Abendessen","Snack"];
+const MEAL_EMOJI = {"Frühstück":"☀️","Mittagessen":"🌤️","Abendessen":"🌙","Snack":"⚡"};
+const MACRO_GOALS = {protein:150, carbs:250, fat:70};
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+function today() { return new Date().toISOString().split("T")[0]; }
+
+let state = {
+  tab: "today",
+  entries: JSON.parse(localStorage.getItem("ft_entries") || "{}"),
+  goal: parseInt(localStorage.getItem("ft_goal") || "2000"),
+  selectedDate: today(),
+  showAdd: false,
+  selectedFood: null,
+  search: "",
+  meal: "Frühstück",
+  grams: 100,
+  addSuccess: false,
+  showInstall: !localStorage.getItem("ft_install_dismissed"),
+  deferredInstall: null,
+};
+
+function save() {
+  localStorage.setItem("ft_entries", JSON.stringify(state.entries));
+  localStorage.setItem("ft_goal", state.goal);
+}
+
+function setState(patch) {
+  Object.assign(state, patch);
+  render();
+}
+
+// ── PWA INSTALL ───────────────────────────────────────────────────────────
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  state.deferredInstall = e;
+  render();
+});
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function dayEntries() { return state.entries[state.selectedDate] || []; }
+function dayTotals() {
+  return dayEntries().reduce((a,e) => ({
+    cal: a.cal+e.cal, protein: a.protein+e.protein,
+    carbs: a.carbs+e.carbs, fat: a.fat+e.fat
+  }), {cal:0,protein:0,carbs:0,fat:0});
+}
+function weekDays() {
+  return Array.from({length:7},(_,i)=>{
+    const d=new Date(); d.setDate(d.getDate()-(6-i));
+    return d.toISOString().split("T")[0];
+  });
+}
+function fmt(n) { return Math.round(n*10)/10; }
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────
+function addEntry() {
+  const f = state.selectedFood;
+  if (!f) return;
+  const r = state.grams / 100;
+  const entry = {
+    id: Date.now(),
+    name: f.name, emoji: f.emoji, meal: state.meal,
+    grams: state.grams,
+    cal: Math.round(f.cal*r),
+    protein: fmt(f.protein*r),
+    carbs: fmt(f.carbs*r),
+    fat: fmt(f.fat*r),
+    time: new Date().toLocaleTimeString("de",{hour:"2-digit",minute:"2-digit"}),
+  };
+  const prev = state.entries[state.selectedDate] || [];
+  state.entries = {...state.entries, [state.selectedDate]: [...prev, entry]};
+  save();
+  setState({addSuccess:true});
+  setTimeout(()=> setState({addSuccess:false,showAdd:false,selectedFood:null,search:"",grams:100}), 900);
+}
+
+function removeEntry(id) {
+  state.entries = {...state.entries,
+    [state.selectedDate]: (state.entries[state.selectedDate]||[]).filter(e=>e.id!==id)};
+  save(); render();
+}
+
+// ── SVG RING ──────────────────────────────────────────────────────────────
+function ringHTML(consumed, goal) {
+  const pct = Math.min(1, consumed/goal);
+  const r=52, cx=64, cy=64, circ=2*Math.PI*r;
+  const dash = pct*circ;
+  const col = consumed>goal ? "var(--red)" : consumed>goal*.8 ? "var(--yellow)" : "var(--green)";
+  return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="10"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="10"
+      stroke-dasharray="${dash} ${circ}" stroke-linecap="round"
+      transform="rotate(-90 ${cx} ${cy})"
+      style="transition:stroke-dasharray .6s cubic-bezier(.4,0,.2,1),stroke .3s"/>
+    <text x="${cx}" y="${cy-8}" text-anchor="middle" fill="#fff" font-size="22" font-weight="700" font-family="DM Sans,sans-serif">${Math.round(consumed)}</text>
+    <text x="${cx}" y="${cy+10}" text-anchor="middle" fill="var(--muted)" font-size="11" font-family="DM Sans,sans-serif">kcal</text>
+    <text x="${cx}" y="${cy+26}" text-anchor="middle" fill="var(--dim)" font-size="10" font-family="DM Sans,sans-serif">/ ${goal}</text>
+  </svg>`;
+}
+
+function macroBarHTML(label, val, max, color) {
+  const pct = Math.min(100, (val/max)*100);
+  return `<div>
+    <div class="macro-label"><span>${label}</span><span>${fmt(val)}g / ${max}g</span></div>
+    <div class="macro-track"><div class="macro-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function render() {
+  const t = dayTotals();
+  const entries = dayEntries();
+  const filtered = FOODS_DB.filter(f => f.name.toLowerCase().includes(state.search.toLowerCase()));
+  const wd = weekDays();
+  const weekData = wd.map(d => ({
+    date:d,
+    label: new Date(d+"T12:00:00").toLocaleDateString("de",{weekday:"short"}),
+    cal: (state.entries[d]||[]).reduce((s,e)=>s+e.cal,0),
+  }));
+  const maxCal = Math.max(...weekData.map(d=>d.cal), state.goal, 1);
+
+  const mealGroups = MEALS.map(m=>({
+    meal:m, items:entries.filter(e=>e.meal===m)
+  })).filter(g=>g.items.length>0);
+
+  const dateLabel = new Date(state.selectedDate+"T12:00:00").toLocaleDateString("de",{weekday:"long",day:"numeric",month:"long"});
+  const isToday = state.selectedDate === today();
+
+  // ── TODAY TAB ──
+  let tabHTML = "";
+  if (state.tab === "today") {
+    tabHTML = `
+      ${state.showInstall && state.deferredInstall ? `
+      <div class="install-banner">
+        <div class="install-icon">📲</div>
+        <div class="install-text"><strong>App installieren</strong>Zum Homescreen hinzufügen für schnellen Zugriff</div>
+        <button class="install-dismiss" onclick="installApp()">↓</button>
+        <button class="install-dismiss" onclick="dismissInstall()">×</button>
+      </div>` : ""}
+      <div class="card">
+        <div class="ring-row">
+          ${ringHTML(t.cal, state.goal)}
+          <div class="macros">
+            <div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:10px">Makros heute</div>
+            ${macroBarHTML("Protein", t.protein, MACRO_GOALS.protein, "var(--green)")}
+            ${macroBarHTML("Kohlenhydrate", t.carbs, MACRO_GOALS.carbs, "var(--yellow)")}
+            ${macroBarHTML("Fett", t.fat, MACRO_GOALS.fat, "var(--orange)")}
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-lbl">Verbraucht</div>
+            <div class="stat-val">${Math.round(t.cal)} kcal</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-lbl">Verbleibend</div>
+            <div class="stat-val" style="color:${t.cal>state.goal?'var(--red)':'var(--green)'}">${Math.max(0,state.goal-Math.round(t.cal))} kcal</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-lbl">Protein</div>
+            <div class="stat-val" style="color:var(--green)">${fmt(t.protein)}g</div>
+          </div>
+        </div>
+      </div>
+      ${mealGroups.length === 0 ? `
+      <div class="card empty">
+        <div class="empty-icon">🍽️</div>
+        <div class="empty-title">Noch keine Einträge ${isToday?"heute":"an diesem Tag"}.</div>
+        <div class="empty-sub">Tippe auf + um Mahlzeiten hinzuzufügen.</div>
+      </div>` : mealGroups.map(g => `
+      <div class="section">
+        <div class="meal-header">
+          <span>${MEAL_EMOJI[g.meal]}</span>
+          <span>${g.meal}</span>
+          <span class="meal-cal">${g.items.reduce((s,i)=>s+i.cal,0)} kcal</span>
+        </div>
+        <div class="meal-list">
+          ${g.items.map((item,idx) => `
+          <div class="entry-row" style="${idx<g.items.length-1?'':'border:none'}">
+            <div class="entry-emoji">${item.emoji}</div>
+            <div class="entry-info">
+              <div class="entry-name">${item.name}</div>
+              <div class="entry-meta">${item.grams}g · ${item.time}</div>
+            </div>
+            <div>
+              <div class="entry-kcal">${item.cal} kcal</div>
+              <div class="entry-macros">P:${item.protein} K:${item.carbs} F:${item.fat}</div>
+            </div>
+            <button class="del-btn" onclick="removeEntry(${item.id})">×</button>
+          </div>`).join("")}
+        </div>
+      </div>`).join("")}
+    `;
+  }
+
+  // ── HISTORY TAB ──
+  if (state.tab === "history") {
+    tabHTML = `
+      <div class="card">
+        <div style="font-size:15px;font-weight:700;margin-bottom:16px">📅 Letzte 7 Tage</div>
+        <div class="bar-chart">
+          ${weekData.map(d => {
+            const h = Math.max(4, (d.cal/maxCal)*100);
+            const isT = d.date===today();
+            const over = d.cal>state.goal;
+            const sel = d.date===state.selectedDate;
+            return `<div class="bar-col" onclick="selectDate('${d.date}')">
+              <div class="bar-kcal">${d.cal>0?d.cal:""}</div>
+              <div class="bar" style="height:${h}%;background:${over?'var(--red)':isT?'var(--green)':'#2e2e2e'};outline:${sel?'2px solid #fff':'none'};outline-offset:2px"></div>
+              <div class="bar-day" style="color:${isT?'var(--green)':'var(--muted)'}">${d.label}</div>
+            </div>`;
+          }).join("")}
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Ø Kalorien / Tag (7 Tage)</div>
+          <div style="font-size:26px;font-weight:800;color:var(--green)">
+            ${Math.round(weekData.reduce((s,d)=>s+d.cal,0)/7)}
+            <span style="font-size:14px;color:var(--muted);font-weight:400">kcal</span>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Gesamte Tage getrackt</div>
+          <div style="font-size:26px;font-weight:800">${Object.keys(state.entries).filter(d=>(state.entries[d]||[]).length>0).length} <span style="font-size:14px;color:var(--muted);font-weight:400">Tage</span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── GOALS TAB ──
+  if (state.tab === "goals") {
+    tabHTML = `
+      <div class="card">
+        <div style="font-size:15px;font-weight:700;margin-bottom:16px">🎯 Kalorienziel</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Tägliches Ziel (kcal)</div>
+        <input class="goal-input" type="number" value="${state.goal}" min="500" max="9999" oninput="setGoal(this.value)"/>
+        <div class="quick-btns">
+          ${[1500,2000,2500,3000].map(g=>`<button class="quick-btn${state.goal===g?' active':''}" onclick="setGoalQ(${g})">${g}</button>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:15px;font-weight:700;margin-bottom:14px">💪 Makroziele</div>
+        <div style="background:#111;border-radius:14px;padding:14px">
+          ${[
+            {label:"🥩 Protein",val:MACRO_GOALS.protein},
+            {label:"🌾 Kohlenhydrate",val:MACRO_GOALS.carbs},
+            {label:"🫒 Fett",val:MACRO_GOALS.fat},
+          ].map(m=>`<div class="macro-goal-row"><span>${m.label}</span><span style="font-weight:700">${m.val}g</span></div>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:15px;font-weight:700;margin-bottom:14px">🗑️ Daten</div>
+        <button onclick="clearAll()" style="width:100%;padding:14px;border-radius:14px;border:1.5px solid var(--red);background:none;color:var(--red);font-size:14px;font-weight:700">Alle Daten löschen</button>
+      </div>
+    `;
+  }
+
+  // ── MODAL ──
+  const modalHTML = state.showAdd ? `
+  <div class="overlay" id="overlay" onclick="closeModal(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Mahlzeit hinzufügen</div>
+        <button class="close-btn" onclick="setState({showAdd:false,selectedFood:null,search:''})">×</button>
+      </div>
+      <div class="meal-chips">
+        ${MEALS.map(m=>`<button class="meal-chip${state.meal===m?' active':''}" onclick="setState({meal:'${m}'})">${MEAL_EMOJI[m]} ${m}</button>`).join("")}
+      </div>
+      ${!state.selectedFood ? `
+        <input class="search-input" type="text" placeholder="Lebensmittel suchen..." value="${state.search}" oninput="setState({search:this.value})" id="searchInput" autocomplete="off"/>
+        <div class="food-list">
+          ${filtered.map(f=>`
+          <div class="food-item${state.selectedFood?.name===f.name?' sel':''}" onclick="selectFood(${JSON.stringify(f).replace(/"/g,'&quot;')})">
+            <div class="food-emoji">${f.emoji}</div>
+            <div style="flex:1">
+              <div class="food-name">${f.name}</div>
+              <div class="food-sub">pro 100g</div>
+            </div>
+            <div>
+              <div class="food-kcal">${f.cal} kcal</div>
+              <div class="food-macros">P:${f.protein} K:${f.carbs} F:${f.fat}</div>
+            </div>
+          </div>`).join("")}
+        </div>
+      ` : `
+        <div class="food-item sel" style="margin-bottom:14px">
+          <div class="food-emoji">${state.selectedFood.emoji}</div>
+          <div style="flex:1">
+            <div class="food-name">${state.selectedFood.name}</div>
+            <div class="food-sub" style="color:var(--green)">ausgewählt</div>
+          </div>
+          <button onclick="setState({selectedFood:null})" style="background:none;border:none;color:var(--muted);font-size:20px">×</button>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">Menge (Gramm)</div>
+        <input class="grams-input" type="number" value="${state.grams}" min="1" max="2000" oninput="setState({grams:Math.max(1,parseInt(this.value)||1)})"/>
+        <div class="quick-btns" style="margin-top:8px">
+          ${[50,100,150,200,300].map(g=>`<button class="quick-btn${state.grams===g?' active':''}" onclick="setState({grams:${g}})">${g}g</button>`).join("")}
+        </div>
+        <div class="preview-row">
+          ${[
+            {label:"kcal",val:Math.round(state.selectedFood.cal*state.grams/100),color:"var(--green)"},
+            {label:"Protein",val:fmt(state.selectedFood.protein*state.grams/100)+"g"},
+            {label:"Carbs",val:fmt(state.selectedFood.carbs*state.grams/100)+"g"},
+            {label:"Fett",val:fmt(state.selectedFood.fat*state.grams/100)+"g"},
+          ].map(i=>`<div class="preview-item"><div class="preview-val" style="color:${i.color||'#fff'}">${i.val}</div><div class="preview-lbl">${i.label}</div></div>`).join("")}
+        </div>
+        <button class="add-btn${state.addSuccess?' success':''}" onclick="addEntry()">
+          ${state.addSuccess ? "✓ Hinzugefügt!" : `Zu ${state.meal} hinzufügen`}
+        </button>
+      `}
+    </div>
+  </div>` : "";
+
+  document.getElementById("app").innerHTML = `
+    <div class="header">
+      <div>
+        <div class="logo">Food<span>Track</span></div>
+        <div class="subtitle">${dateLabel}</div>
+      </div>
+      <button class="date-btn" onclick="pickDate()">📅 ${isToday?"Heute":state.selectedDate}</button>
+    </div>
+    <div class="tabs">
+      <button class="tab${state.tab==='today'?' active':''}" onclick="setState({tab:'today'})">Heute</button>
+      <button class="tab${state.tab==='history'?' active':''}" onclick="setState({tab:'history'})">Verlauf</button>
+      <button class="tab${state.tab==='goals'?' active':''}" onclick="setState({tab:'goals'})">Ziele</button>
+    </div>
+    ${tabHTML}
+    <button class="fab" onclick="setState({showAdd:true})">+</button>
+    ${modalHTML}
+    <nav class="navbar">
+      <button class="nav-btn${state.tab==='today'?' active':''}" onclick="setState({tab:'today'})"><span class="nav-icon">🏠</span><span class="nav-label">Heute</span></button>
+      <button class="nav-btn${state.tab==='history'?' active':''}" onclick="setState({tab:'history'})"><span class="nav-icon">📊</span><span class="nav-label">Verlauf</span></button>
+      <button class="nav-btn${state.tab==='goals'?' active':''}" onclick="setState({tab:'goals'})"><span class="nav-icon">🎯</span><span class="nav-label">Ziele</span></button>
+    </nav>
+  `;
+
+  // Focus search after render
+  if (state.showAdd && !state.selectedFood) {
+    const si = document.getElementById("searchInput");
+    if (si) si.focus();
+  }
+}
+
+// ── GLOBAL ACTIONS (called from HTML) ─────────────────────────────────────
+window.setState = setState;
+window.removeEntry = removeEntry;
+window.addEntry = addEntry;
+window.selectFood = (f) => setState({selectedFood:f});
+window.selectDate = (d) => setState({selectedDate:d, tab:"today"});
+window.setGoal = (v) => { state.goal = Math.max(500, parseInt(v)||2000); save(); render(); };
+window.setGoalQ = (v) => { state.goal = v; save(); render(); };
+window.pickDate = () => {
+  const d = prompt("Datum eingeben (YYYY-MM-DD):", state.selectedDate);
+  if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) setState({selectedDate:d});
+};
+window.clearAll = () => {
+  if (confirm("Wirklich alle Daten löschen?")) {
+    state.entries = {}; save(); render();
+  }
+};
+window.closeModal = (e) => {
+  if (e.target.id === "overlay") setState({showAdd:false,selectedFood:null,search:""});
+};
+window.installApp = async () => {
+  if (state.deferredInstall) {
+    state.deferredInstall.prompt();
+    await state.deferredInstall.userChoice;
+    state.deferredInstall = null;
+    dismissInstall();
+  }
+};
+window.dismissInstall = () => {
+  localStorage.setItem("ft_install_dismissed","1");
+  setState({showInstall:false});
+};
+
+// ── SERVICE WORKER ────────────────────────────────────────────────────────
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
